@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบบริหารงานพัสดุ - Single Purchase System (SSOT)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Sarabun & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Sarabun', 'Inter', sans-serif; }
+    .font-mono { font-family: monospace; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 antialiased">
+
+  <!-- ========================================== -->
+  <!-- VIEW 1: LOGIN PAGE (หน้าเข้าสู่ระบบ) -->
+  <!-- ========================================== -->
+  <div id="view-login" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-8 space-y-6">
+      
+      <div class="text-center space-y-2">
+        <div class="inline-flex p-3 bg-blue-50 text-blue-600 rounded-2xl font-bold text-xl">
+          📦 Procurement System
+        </div>
+        <h1 class="text-2xl font-bold text-slate-800">เข้าสู่ระบบจัดซื้อจัดจ้าง</h1>
+        <p class="text-xs text-slate-500">ระบบบริหารงานพัสดุโรงเรียน (Single Purchase Module)</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">อีเมลผู้ใช้งาน (Google Account)</label>
+          <input type="email" id="login-email" value="watcharasak@school.ac.th" required class="w-full border rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน</label>
+          <input type="password" id="login-password" value="123456" required class="w-full border rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">เลือกสิทธิ์การใช้งาน (Role)</label>
+          <select id="login-role" class="w-full border rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="Staff">เจ้าหน้าที่พัสดุ (Procurement Staff)</option>
+            <option value="Head">หัวหน้าเจ้าหน้าที่พัสดุ</option>
+            <option value="Admin">ผู้ดูแลระบบ (Admin)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition shadow-lg shadow-blue-500/30">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+      <div class="text-center border-t pt-4 text-[11px] text-slate-400">
+        Database Connected: Google Sheets Master System
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MAIN APP CONTAINER (หลังจาก Login ผ่าน) -->
+  <!-- ========================================== -->
+  <div id="view-app" class="hidden min-h-screen flex flex-col">
+
+    <!-- Header Bar -->
+    <header class="bg-slate-900 text-white sticky top-0 z-50 shadow-md">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <span class="bg-blue-600 text-xs px-2.5 py-1 rounded-md font-bold">SINGLE PURCHASE</span>
+          <h1 class="text-base font-bold hidden sm:block">ระบบจัดซื้อจัดจ้าง (การซื้อครั้งเดียว)</h1>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <div class="text-right">
+            <div class="font-bold text-slate-200" id="user-display-name">วัชรศักดิ์ จันทน์เทศ</div>
+            <div class="text-slate-400 text-[10px]" id="user-display-role">เจ้าหน้าที่พัสดุ (Staff)</div>
+          </div>
+          <button onclick="handleLogout()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium transition">
+            ออกจากระบบ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 w-full">
+
+      <!-- LEFT COLUMN: SINGLE PURCHASE PROJECT EDITOR -->
+      <section class="lg:col-span-7 space-y-6">
+        
+        <!-- Badge Banner -->
+        <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl flex justify-between items-center">
+          <div>
+            <span class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">Single Source of Truth (SSOT)</span>
+            <h2 class="text-base font-bold text-slate-800">สร้างรายการซื้อครั้งเดียว (One-off Project)</h2>
+            <p class="text-xs text-slate-500">กรอกข้อมูลที่จุดนี้จุดเดียว เพื่อใช้สร้างเอกสารทั้ง 5 ฉบับอัตโนมัติ</p>
+          </div>
+          <button onclick="saveProjectState()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition">
+            💾 บันทึกโครงการ
+          </button>
+        </div>
+
+        <!-- Form 1: ข้อมูลโครงการ -->
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-700 border-b pb-2">📌 1. ข้อมูลการสั่งซื้อ</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่โครงการ / หนังสือราชการ *</label>
+              <input type="text" id="inp-project-code" value="ศธ 0513/12" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ปีงบประมาณ *</label>
+              <input type="number" id="inp-fiscal-year" value="2569" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อรายการ / โครงการจัดซื้อ *</label>
+              <input type="text" id="inp-project-name" value="จัดซื้อครุภัณฑ์คอมพิวเตอร์เพื่อการเรียนการสอน" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่ในบันทึกข้อความ *</label>
+              <input type="date" id="inp-project-date" value="2026-07-28" onchange="syncState()" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">กำหนดส่งมอบงาน (วัน) *</label>
+              <input type="number" id="inp-delivery-days" value="15" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Form 2: ผู้ขาย (Vendor Master) -->
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-700 border-b pb-2">🏢 2. เลือกผู้ขาย / คู่ค้า (Vendor Master)</h3>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ร้านค้าที่ได้รับคัดเลือก</label>
+            <select id="sel-vendor" onchange="syncState()" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500">
+              <option value="VND-001">บริษัท ไอทีโซลูชั่น จำกัด (เลขประจำตัวผู้เสียภาษี 0105560012345)</option>
+              <option value="VND-002">ร้าน เอสเอฟ ซัพพลาย (เลขประจำตัวผู้เสียภาษี 3101500987654)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Form 3: รายการพัสดุ (Items) -->
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+          <div class="flex justify-between items-center border-b pb-2">
+            <h3 class="text-sm font-bold text-slate-700">🛒 3. รายการพัสดุ / สินค้า</h3>
+            <button onclick="addItemRow()" class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded text-xs font-semibold hover:bg-blue-100">+ เพิ่มรายการ</button>
+          </div>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b">
+              <tr>
+                <th class="p-2 w-8">#</th>
+                <th class="p-2">รายการพัสดุ</th>
+                <th class="p-2 w-16 text-center">จำนวน</th>
+                <th class="p-2 w-16 text-center">หน่วย</th>
+                <th class="p-2 w-24 text-right">ราคา/หน่วย</th>
+                <th class="p-2 w-24 text-right">จำนวนเงิน</th>
+                <th class="p-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="tbl-items-body" class="divide-y">
+              <!-- Dynamic Rows -->
+            </tbody>
+          </table>
+          <div class="text-right pt-2 border-t font-bold text-sm">
+            วงเงินรวมทั้งสิ้น: <span id="disp-total-amount" class="text-blue-600 font-mono text-base">฿0.00</span>
+          </div>
+        </div>
+
+        <!-- Form 4: ผู้ลงนาม & กรรมการ -->
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-700 border-b pb-2">✍️ 4. ผู้ลงนามเอกสารและคณะกรรมการ</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เจ้าหน้าที่พัสดุ</label>
+              <input type="text" id="inp-officer" value="นายวัชรศักดิ์ จันทน์เทศ (ครู คศ.2)" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">หัวหน้าเจ้าหน้าที่พัสดุ</label>
+              <input type="text" id="inp-head-officer" value="นางสาววิไลวรรณ สุขใจ (ครู คศ.3)" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เจ้าหน้าที่การเงิน</label>
+              <input type="text" id="inp-finance" value="นางนภา สร้อยทอง (เจ้าหน้าที่การเงิน)" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ผู้อำนวยการโรงเรียน</label>
+              <input type="text" id="inp-director" value="นายสมชาย ใจดี (ผู้อำนวยการโรงเรียน)" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ประธานกรรมการตรวจรับพัสดุ</label>
+            <input type="text" id="inp-cmt-head" value="นายสมศักดิ์ รักเรียน (ครู คศ.2)" oninput="syncState()" class="w-full border rounded-lg p-2 text-sm">
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT COLUMN: DOCUMENT GENERATOR & JSON INSPECTOR -->
+      <section class="lg:col-span-5 space-y-6">
+        
+        <div class="bg-white p-5 rounded-xl border shadow-sm space-y-4 sticky top-20">
+          <div>
+            <span class="text-xs font-semibold text-emerald-600 uppercase">Dynamic Document Output</span>
+            <h2 class="text-base font-bold text-slate-800">ออกเอกสารจัดซื้อ (5 ฉบับ)</h2>
+            <p class="text-xs text-slate-500 mt-1">เลือกประเภทเอกสารที่ต้องการ ข้อมูลจะถูกดึงจาก Project State ชุดเดียวกันไปแสดงผล</p>
+          </div>
+
+          <!-- Document Action Buttons -->
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="openDocPreview('PR')" class="w-full text-left p-3 rounded-lg border hover:border-blue-500 hover:bg-blue-50 transition flex justify-between items-center group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-blue-600">1. รายงานขอซื้อ (PR)</div>
+                <div class="text-[11px] text-slate-500">บันทึกข้อความขออนุมัติจัดซื้อจัดจ้าง</div>
+              </div>
+              <span class="text-blue-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="openDocPreview('COMMITTEE')" class="w-full text-left p-3 rounded-lg border hover:border-blue-500 hover:bg-blue-50 transition flex justify-between items-center group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-blue-600">2. คำสั่งแต่งตั้งกรรมการ</div>
+                <div class="text-[11px] text-slate-500">คำสั่งแต่งตั้งคณะกรรมการตรวจรับ</div>
+              </div>
+              <span class="text-blue-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="openDocPreview('QUOTATION')" class="w-full text-left p-3 rounded-lg border hover:border-blue-500 hover:bg-blue-50 transition flex justify-between items-center group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-blue-600">3. ใบเสนอราคา</div>
+                <div class="text-[11px] text-slate-500">ใบเสนอราคาจากร้านค้า/ผู้ขาย</div>
+              </div>
+              <span class="text-blue-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="openDocPreview('PO')" class="w-full text-left p-3 rounded-lg border hover:border-blue-500 hover:bg-blue-50 transition flex justify-between items-center group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-blue-600">4. ใบสั่งซื้อ (PO)</div>
+                <div class="text-[11px] text-slate-500">ใบสั่งซื้อสินค้าและเงื่อนไขการส่งมอบ</div>
+              </div>
+              <span class="text-blue-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="openDocPreview('RECEIPT')" class="w-full text-left p-3 rounded-lg border hover:border-emerald-500 hover:bg-emerald-50 transition flex justify-between items-center group">
+              <div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-emerald-600">5. ใบตรวจรับพัสดุ</div>
+                <div class="text-[11px] text-slate-500">บันทึกตรวจรับพัสดุและส่งมอบงาน</div>
+              </div>
+              <span class="text-emerald-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+          </div>
+
+          <!-- SSOT JSON State Inspector -->
+          <div class="pt-4 border-t">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-[11px] font-bold text-slate-500 uppercase">Single Source Data Structure</span>
+              <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">In-Memory</span>
+            </div>
+            <pre id="json-inspector" class="bg-slate-900 text-emerald-400 p-3 rounded-lg text-[10px] font-mono h-44 overflow-y-auto leading-relaxed border border-slate-800"></pre>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: DOCUMENT PREVIEW (PDF SIMULATION) -->
+  <!-- ========================================== -->
+  <div id="doc-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border">
+      <div class="p-4 border-b bg-slate-50 flex justify-between items-center">
+        <div>
+          <span class="text-xs font-bold text-blue-600 uppercase" id="modal-doc-tag">DOCUMENT PREVIEW</span>
+          <h3 class="text-base font-bold text-slate-800" id="modal-doc-title">หัวข้อเอกสาร</h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 text-xs font-serif leading-relaxed text-slate-800" id="modal-doc-content">
+        <!-- Live Rendered Content -->
+      </div>
+      <div class="p-3 border-t bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-300">ปิด</button>
+        <button onclick="alert('ส่งออกไฟล์ PDF สำเร็จ!')" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700">🖨️ พิมพ์เอกสาร (PDF)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT APP LOGIC -->
+  <!-- ========================================== -->
+  <script>
+    // System Data State (SSOT Architecture)
+    let projectState = {
+      project_code: '',
+      project_name: '',
+      fiscal_year: 2569,
+      project_date: '',
+      delivery_days: 15,
+      vendor: {},
+      items: [],
+      total_amount: 0,
+      signers: {},
+      committee_head: ''
+    };
+
+    const vendorsMaster = {
+      'VND-001': { id: 'VND-001', name: 'บริษัท ไอทีโซลูชั่น จำกัด', tax_id: '0105560012345', address: '88/9 ถ.พุทธมณฑล สาย 4 ต.ศาลายา อ.พุทธมณฑล จ.นครปฐม' },
+      'VND-002': { id: 'VND-002', name: 'ร้าน เอสเอฟ ซัพพลาย', tax_id: '3101500987654', address: '12/3 ต.ในเมือง อ.เมือง จ.นครปฐม' }
+    };
+
+    // Authentication Handlers
+    function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const role = document.getElementById('login-role').value;
+
+      document.getElementById('user-display-name').innerText = email.split('@')[0];
+      document.getElementById('user-display-role').innerText = role;
+
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-app').classList.remove('hidden');
+
+      // Init default state
+      if (document.querySelectorAll('#tbl-items-body tr').length === 0) {
+        addItemRow('เครื่องคอมพิวเตอร์ประมวลผล', 1, 'เครื่อง', 22000);
+      }
+      syncState();
+    }
+
+    function handleLogout() {
+      document.getElementById('view-app').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+    }
+
+    // Dynamic Items Table Logic
+    function addItemRow(name = '', qty = 1, unit = 'รายการ', price = 0) {
+      const tbody = document.getElementById('tbl-items-body');
+      const rowIdx = tbody.children.length + 1;
+      const tr = document.createElement('tr');
+      tr.className = 'item-row';
+      tr.innerHTML = `
+        <td class="p-2 text-center text-slate-400 font-mono row-num">${rowIdx}</td>
+        <td class="p-2"><input type="text" value="${name}" oninput="syncState()" class="item-name w-full border rounded p-1"></td>
+        <td class="p-2"><input type="number" value="${qty}" oninput="syncState()" class="item-qty w-full border rounded p-1 text-center"></td>
+        <td class="p-2"><input type="text" value="${unit}" oninput="syncState()" class="item-unit w-full border rounded p-1 text-center"></td>
+        <td class="p-2"><input type="number" value="${price}" oninput="syncState()" class="item-price w-full border rounded p-1 text-right"></td>
+        <td class="p-2 text-right font-mono font-semibold item-total">0.00</td>
+        <td class="p-2 text-center"><button onclick="removeItemRow(this)" class="text-red-500 font-bold hover:underline">×</button></td>
+      `;
+      tbody.appendChild(tr);
+      syncState();
+    }
+
+    function removeItemRow(btn) {
+      btn.closest('tr').remove();
+      document.querySelectorAll('#tbl-items-body tr').forEach((tr, i) => {
+        tr.querySelector('.row-num').innerText = i + 1;
+      });
+      syncState();
+    }
+
+    // Sync UI Inputs -> SSOT State
+    function syncState() {
+      projectState.project_code = document.getElementById('inp-project-code').value;
+      projectState.project_name = document.getElementById('inp-project-name').value;
+      projectState.fiscal_year = parseInt(document.getElementById('inp-fiscal-year').value) || 2569;
+      projectState.project_date = document.getElementById('inp-project-date').value;
+      projectState.delivery_days = parseInt(document.getElementById('inp-delivery-days').value) || 0;
+      
+      const vendorId = document.getElementById('sel-vendor').value;
+      projectState.vendor = vendorsMaster[vendorId];
+
+      projectState.items = [];
+      let grandTotal = 0;
+
+      document.querySelectorAll('#tbl-items-body tr').forEach((tr) => {
+        const name = tr.querySelector('.item-name').value;
+        const qty = parseFloat(tr.querySelector('.item-qty').value) || 0;
+        const unit = tr.querySelector('.item-unit').value;
+        const price = parseFloat(tr.querySelector('.item-price').value) || 0;
+        const total = qty * price;
+        
+        tr.querySelector('.item-total').innerText = total.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+        grandTotal += total;
+
+        if (name) {
+          projectState.items.push({ name, qty, unit, price, total });
+        }
+      });
+
+      projectState.total_amount = grandTotal;
+      document.getElementById('disp-total-amount').innerText = '฿' + grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+
+      projectState.signers = {
+        officer: document.getElementById('inp-officer').value,
+        head_officer: document.getElementById('inp-head-officer').value,
+        finance: document.getElementById('inp-finance').value,
+        director: document.getElementById('inp-director').value
+      };
+      projectState.committee_head = document.getElementById('inp-cmt-head').value;
+
+      document.getElementById('json-inspector').innerText = JSON.stringify(projectState, null, 2);
+    }
+
+    function saveProjectState() {
+      syncState();
+      alert('💾 บันทึกข้อมูลโครงการสำเร็จ! ข้อมูลถูกบันทึกลง Project State แล้ว');
+    }
+
+    // Modal Document Rendering Logic (ดึงข้อมูลจาก SSOTState)
+    function openDocPreview(docType) {
+      syncState();
+      const modal = document.getElementById('doc-modal');
+      const tag = document.getElementById('modal-doc-tag');
+      const title = document.getElementById('modal-doc-title');
+      const content = document.getElementById('modal-doc-content');
+
+      const itemsRows = projectState.items.map((it, idx) => `
+        <tr>
+          <td style="border: 1px solid #ccc; padding: 4px; text-align: center;">${idx + 1}</td>
+          <td style="border: 1px solid #ccc; padding: 4px;">${it.name}</td>
+          <td style="border: 1px solid #ccc; padding: 4px; text-align: center;">${it.qty} ${it.unit}</td>
+          <td style="border: 1px solid #ccc; padding: 4px; text-align: right;">${it.price.toLocaleString()}</td>
+          <td style="border: 1px solid #ccc; padding: 4px; text-align: right;">${it.total.toLocaleString()}</td>
+        </tr>
+      `).join('');
+
+      let html = '';
+
+      if (docType === 'PR') {
+        tag.innerText = 'DOCUMENT 1/5';
+        title.innerText = 'รายงานขอซื้อขอจ้าง (PR)';
+        html = `
+          <div style="text-align: center; font-weight: bold; font-size: 14px;">บันทึกข้อความ</div>
+          <div><b>ส่วนราชการ:</b> โรงเรียนสาธิตพัฒนา</div>
+          <div><b>ที่:</b> ${projectState.project_code} &nbsp;&nbsp;&nbsp;&nbsp; <b>วันที่:</b> ${projectState.project_date}</div>
+          <div><b>เรื่อง:</b> รายงานขอซื้อพัสดุ โครงการ ${projectState.project_name}</div>
+          <hr style="margin: 10px 0;">
+          <p>เรียน ผู้อำนวยการโรงเรียนสาธิตพัฒนา</p>
+          <p>ด้วย เจ้าหน้าที่พัสดุมีความจำเป็นต้องดำเนินการจัดซื้อจัดจ้าง <b>${projectState.project_name}</b> ประจำปีงบประมาณ ${projectState.fiscal_year} โดยมีรายละเอียดดังนี้:</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 10px 0;">
+            <thead>
+              <tr style="background: #f0f0f0;">
+                <th style="border: 1px solid #ccc; padding: 4px;">ลำดับ</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">รายการ</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">จำนวน</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">ราคา/หน่วย</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">จำนวนเงิน</th>
+              </tr>
+            </thead>
+            <tbody>${itemsRows}</tbody>
+          </table>
+          <div style="text-align: right; font-weight: bold;">รวมเป็นเงินทั้งสิ้น: ${projectState.total_amount.toLocaleString('th-TH', {minimumFractionDigits: 2})} บาท</div>
+          <div style="margin-top: 25px; text-align: right;">
+            (ลงชื่อ)........................................................... เจ้าหน้าที่พัสดุ<br>
+            (${projectState.signers.officer})
+          </div>
+        `;
+      } else if (docType === 'PO') {
+        tag.innerText = 'DOCUMENT 4/5';
+        title.innerText = 'ใบสั่งซื้อ (Purchase Order)';
+        html = `
+          <div style="text-align: center; font-weight: bold; font-size: 14px;">ใบสั่งซื้อ (PO)</div>
+          <div style="text-align: center;">เลขที่: ${projectState.project_code}</div>
+          <hr style="margin: 10px 0;">
+          <div><b>ผู้ซื้อ:</b> โรงเรียนสาธิตพัฒนา</div>
+          <div><b>ผู้ขาย:</b> ${projectState.vendor.name} (${projectState.vendor.address})</div>
+          <div><b>กำหนดส่งมอบ:</b> ภายใน ${projectState.delivery_days} วัน นับจากวันออกใบสั่งซื้อ</div>
+          <table style="width: 100%; border-collapse: collapse; margin: 10px 0;">
+            <thead>
+              <tr style="background: #f0f0f0;">
+                <th style="border: 1px solid #ccc; padding: 4px;">ลำดับ</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">รายการ</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">จำนวน</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">ราคา/หน่วย</th>
+                <th style="border: 1px solid #ccc; padding: 4px;">จำนวนเงิน</th>
+              </tr>
+            </thead>
+            <tbody>${itemsRows}</tbody>
+          </table>
+          <div style="text-align: right; font-weight: bold;">ยอดเงินสุทธิ: ${projectState.total_amount.toLocaleString('th-TH', {minimumFractionDigits: 2})} บาท</div>
+          <div style="margin-top: 30px; display: flex; justify-content: space-between;">
+            <div>
+              (ลงชื่อ).................................................... ผู้สั่งซื้อ<br>
+              (${projectState.signers.director})
+            </div>
+            <div>
+              (ลงชื่อ).................................................... ผู้ขาย/รับใบสั่งซื้อ<br>
+              (ตัวแทน ${projectState.vendor.name})
+            </div>
+          </div>
+        `;
+      } else {
+        tag.innerText = 'DOCUMENT PREVIEW';
+        title.innerText = `เอกสาร ${docType}`;
+        html = `
+          <div style="padding: 15px;">
+            <h4 style="font-bold">ข้อมูลดึงอัตโนมัติจาก Project State สำหรับ: ${docType}</h4>
+            <br>
+            <p><b>โครงการ:</b> ${projectState.project_name}</p>
+            <p><b>เลขที่:</b> ${projectState.project_code}</p>
+            <p><b>ร้านค้า:</b> ${projectState.vendor.name}</p>
+            <p><b>ยอดเงินรวม:</b> ฿${projectState.total_amount.toLocaleString()}</p>
+            <p><b>ประธานกรรมการ:</b> ${projectState.committee_head}</p>
+            <p><b>ผู้อนุมัติ:</b> ${projectState.signers.director}</p>
+          </div>
+        `;
+      }
+
+      content.innerHTML = html;
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('doc-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
